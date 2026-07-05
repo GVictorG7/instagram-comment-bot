@@ -2,7 +2,6 @@ package com.victor.instagramcommentbot;
 
 import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.logevents.SelenideLogger;
-//import com.victor.instagramcommentbot.page.InstagramHomePage;
 import com.victor.instagramcommentbot.page.InstagramLoginPage;
 import io.qameta.allure.selenide.AllureSelenide;
 import org.junit.jupiter.api.BeforeAll;
@@ -29,7 +28,6 @@ class InstagramTestBase {
   protected static final int SHORT_WAIT_BASE_VALUE = 5_000;
   protected static final int SCROLL_WAIT_VALUE = 6_500;
   private final InstagramLoginPage instagramLoginPage = new InstagramLoginPage();
-  //  private final InstagramHomePage instagramHomePage = new InstagramHomePage();
   private final Random random = new Random();
   protected final Properties properties = new Properties();
 
@@ -48,7 +46,6 @@ class InstagramTestBase {
   protected void instagramSetUp() throws IOException {
     loadProperties();
     login();
-    // instagramHomePage.notTurnOnNotifications.click();
   }
 
   protected void loadProperties() throws IOException {
@@ -68,8 +65,6 @@ class InstagramTestBase {
     instagramLoginPage.loginButton.click();
     System.out.println("Logged in");
     randomWait(LONG_WAIT_BASE_VALUE);
-//    instagramLoginPage.notSaveLoginInfo.click();
-    randomWait(SHORT_WAIT_BASE_VALUE);
   }
 
   protected void randomWait(int baseValue) {
