@@ -5,10 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.victor.instagramcommentbot.page.InstagramPostPage;
 import com.victor.instagramcommentbot.utils.SetOperations;
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -97,13 +103,17 @@ class InstagramCommentBotTest extends InstagramTestBase {
     randomWait(SHORT_WAIT_BASE_VALUE);
   }
 
-  private int fillComments(Set<String> comments) {
+  private void fillComments(Set<String> accountsToPost, Path postedFilePath) {
+    List<String> accounts = new ArrayList<>(accountsToPost);
+    Collections.shuffle(accounts);
     int numberOfPostedComments = 0;
     int nextBreakAt = randomIntBetween(MIN_COMMENTS_BETWEEN_BREAKS, MAX_COMMENTS_BETWEEN_BREAKS);
     System.out.println("Starting posting comments...");
-    for (String comment : comments) {
-      postComment(comment);
+    for (String account : accounts) {
+      postComment(account);
+      markAsPosted(account, postedFilePath);
       numberOfPostedComments++;
+      System.out.println("Posted " + numberOfPostedComments + "/" + accounts.size());
 
       boolean moreToPost = numberOfPostedComments < accounts.size();
       if (moreToPost && numberOfPostedComments == nextBreakAt) {
@@ -156,5 +166,17 @@ class InstagramCommentBotTest extends InstagramTestBase {
     randomWaitBetween(MIN_RATE_LIMIT_WAIT_MILLIS, MAX_RATE_LIMIT_WAIT_MILLIS);
     instagramPostPage.postButton.click();
     randomWait(SHORT_WAIT_BASE_VALUE);
+  }
+
+  private void markAsPosted(String account, Path postedFilePath) {
+    try (BufferedWriter writer =
+        Files.newBufferedWriter(
+            postedFilePath, StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
+      writer.write(account);
+      writer.newLine();
+    } catch (IOException ex) {
+      throw new IllegalStateException(
+          "Could not record posted account " + account + " in " + postedFilePath, ex);
+    }
   }
 }
