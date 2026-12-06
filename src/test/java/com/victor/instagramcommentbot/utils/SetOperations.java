@@ -3,7 +3,9 @@ package com.victor.instagramcommentbot.utils;
 import java.util.HashSet;
 import java.util.Set;
 
-public class SetOperations {
+public final class SetOperations {
+  private SetOperations() {}
+
   public static <E> Set<E> difference(Set<E> set1, Set<E> set2) {
     Set<E> difference = new HashSet<>(set1);
     difference.removeAll(set2);

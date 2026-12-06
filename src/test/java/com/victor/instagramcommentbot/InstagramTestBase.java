@@ -58,7 +58,7 @@ class InstagramTestBase {
     }
   }
 
-  protected void login() {
+  private void login() {
     System.out.println("Logging in...");
     instagramLoginPage.declineOptionalCookiesButton.click();
     randomWait(SHORT_WAIT_BASE_VALUE);
