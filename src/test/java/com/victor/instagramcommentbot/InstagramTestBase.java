@@ -24,9 +24,9 @@ import static com.codeborne.selenide.Selenide.sleep;
 class InstagramTestBase {
   private static final int RANDOM_RANGE_LOWER_BOUND = 500;
   private static final int RANDOM_RANGE_UPPER_BOUND = 2_000;
-  private static final int LONG_WAIT_BASE_VALUE = 8_000;
-  protected static final int SHORT_WAIT_BASE_VALUE = 5_000;
-  protected static final int SCROLL_WAIT_VALUE = 6_500;
+  private static final int LONG_WAIT_BASE_VALUE = 7_000;
+  protected static final int SHORT_WAIT_BASE_VALUE = 4_000;
+  protected static final int SCROLL_WAIT_VALUE = 6_000;
   private final InstagramLoginPage instagramLoginPage = new InstagramLoginPage();
   private final Random random = new Random();
   protected final Properties properties = new Properties();
