@@ -2,15 +2,11 @@ plugins {
     id 'java'
 }
 
-group 'com.victor'
-version '1.0-SNAPSHOT'
+group = 'com.victor'
+version = '1.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
-}
-
-ext {
-    junitVersion = '5.11.4'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -18,12 +14,12 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 dependencies {
-    testImplementation('com.codeborne:selenide:7.7.2')
-    testImplementation("io.qameta.allure:allure-selenide:${allureVersion}")
-    testImplementation('org.slf4j:slf4j-simple:2.0.16')
+    testImplementation('com.codeborne:selenide:7.19.3')
+    testImplementation('org.slf4j:slf4j-simple:2.0.20')
 
-    testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${junitVersion}")
+    testImplementation(platform('org.junit:junit-bom:5.14.5'))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
 }
 
 test {
