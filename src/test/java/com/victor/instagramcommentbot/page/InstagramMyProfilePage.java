@@ -6,13 +6,15 @@ import com.codeborne.selenide.SelenideElement;
 import static com.codeborne.selenide.Selenide.$x;
 
 public class InstagramMyProfilePage {
-  public SelenideElement followersSectionButton = $x("//span[contains(text(), ' followers')]");
-  public SelenideElement followersSectionPanel =
+  public final SelenideElement followersSectionButton =
+      $x("//span[contains(text(), ' followers')]");
+  public final SelenideElement followersSectionPanel =
       $x("//div[contains(text(), 'Followers')]/../../../../../div[3]");
-  public ElementsCollection followerElementList = followersSectionPanel.$$("div");
+  public final ElementsCollection followerElementList = followersSectionPanel.$$("div");
 
-  public SelenideElement followingSectionButton = $x("//span[contains(text(), ' following')]");
-  public SelenideElement followingSectionPanel =
+  public final SelenideElement followingSectionButton =
+      $x("//span[contains(text(), ' following')]");
+  public final SelenideElement followingSectionPanel =
       $x("//div[contains(text(), 'Following')]/../../../../../div[3]");
-  public ElementsCollection followingElementList = followingSectionPanel.$$("div");
+  public final ElementsCollection followingElementList = followingSectionPanel.$$("div");
 }
