@@ -42,7 +42,9 @@ class InstagramTestBase {
   }
 
   protected void instagramSetUp() throws IOException {
-    loadProperties();
+    if (properties.isEmpty()) {
+      loadProperties();
+    }
     open("https://www.instagram.com/");
     login();
   }
