@@ -23,11 +23,41 @@ class InstagramCommentBotTest extends InstagramTestBase {
 
   @Test
   void instagramCommentBotTest() throws IOException {
+    loadProperties();
+    String postUrl = properties.getProperty("instagram.post", "").trim();
+    if (postUrl.isEmpty()) {
+      throw new IllegalStateException("instagram.post is not set in application.properties");
+    }
+    Path postedFilePath = postedFilePathFor(postUrl);
+
+    Set<String> allAccounts = getAccountsToTag();
+    Set<String> alreadyPosted = readPostedAccounts(postedFilePath);
+    Set<String> remaining = SetOperations.difference(allAccounts, alreadyPosted);
+
+    System.out.println("Accounts to tag in total: " + allAccounts.size());
+    System.out.println("Already posted (from " + postedFilePath + "): " + alreadyPosted.size());
+    System.out.println("Remaining for this run: " + remaining.size());
+
+    if (isDryRun()) {
+      System.out.println(
+          "DRY RUN - nothing will be posted. Would tag (sorted here; real runs post in random order):");
+      remaining.stream()
+          .sorted()
+          .forEach(account -> System.out.println("  " + TAG_CHARACTER + account));
+      return;
+    }
+
     instagramSetUp();
-    navigateToTargetPost();
-    Set<String> commentsToPost = getComments();
-    int numberOfPostedComments = fillComments(commentsToPost);
-    assertEquals(EXPECTED_NUMBER_OF_POSTED_COMMENTS, numberOfPostedComments);
+    navigateToTargetPost(postUrl);
+    fillComments(remaining, postedFilePath);
+
+    Set<String> notPosted =
+        SetOperations.difference(allAccounts, readPostedAccounts(postedFilePath));
+    assertEquals(Set.of(), notPosted, "Some accounts were not tagged");
+  }
+
+  private static boolean isDryRun() {
+    return Boolean.getBoolean("dryRun");
   }
 
   /** One progress file per post, e.g. posted-C1a2B3c4.txt, so a new post starts fresh. */
