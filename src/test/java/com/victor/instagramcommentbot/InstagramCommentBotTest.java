@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.victor.instagramcommentbot.page.InstagramPostPage;
 import com.victor.instagramcommentbot.utils.SetOperations;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Set;
@@ -29,7 +30,19 @@ class InstagramCommentBotTest extends InstagramTestBase {
     assertEquals(EXPECTED_NUMBER_OF_POSTED_COMMENTS, numberOfPostedComments);
   }
 
-  private Set<String> getComments() {
+  /** One progress file per post, e.g. posted-C1a2B3c4.txt, so a new post starts fresh. */
+  private static Path postedFilePathFor(String postUrl) {
+    String withoutTrailingSlash = postUrl.replaceAll("[?#].*$", "").replaceAll("/+$", "");
+    String postId = withoutTrailingSlash.substring(withoutTrailingSlash.lastIndexOf('/') + 1);
+    String safePostId = postId.replaceAll("[^A-Za-z0-9_-]", "_");
+    return Paths.get(POSTED_FILE_DIRECTORY, "posted-" + safePostId + ".txt");
+  }
+
+  private Set<String> readPostedAccounts(Path postedFilePath) {
+    return Files.exists(postedFilePath) ? readAccountsFromFiles(postedFilePath) : new HashSet<>();
+  }
+
+  private Set<String> getAccountsToTag() {
     Set<String> friends = readAccountsFromFiles(FRIENDS_FILE_PATH);
     Set<String> additions = readAccountsFromFiles(ADDITIONS_FILE_PATH);
     Set<String> blacklisted = readAccountsFromFiles(BLACKLIST_FILE_PATH);
