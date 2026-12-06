@@ -1,9 +1,7 @@
 package com.victor.instagramcommentbot;
 
 import com.codeborne.selenide.Configuration;
-import com.codeborne.selenide.logevents.SelenideLogger;
 import com.victor.instagramcommentbot.page.InstagramLoginPage;
-import io.qameta.allure.selenide.AllureSelenide;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.openqa.selenium.edge.EdgeOptions;
@@ -34,7 +32,6 @@ class InstagramTestBase {
   @BeforeAll
   static void setUpAll() {
     Configuration.browserSize = "1280x800";
-    SelenideLogger.addListener("allure", new AllureSelenide());
   }
 
   @BeforeEach
