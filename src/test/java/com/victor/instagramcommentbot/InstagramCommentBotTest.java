@@ -80,10 +80,10 @@ class InstagramCommentBotTest extends InstagramTestBase {
     return SetOperations.difference(result, blacklisted);
   }
 
-  private void navigateToTargetPost() {
+  private void navigateToTargetPost(String postUrl) {
     randomWait(SHORT_WAIT_BASE_VALUE);
     System.out.println("Navigating to the post link...");
-    open(properties.getProperty("instagram.post"));
+    open(postUrl);
     randomWait(SHORT_WAIT_BASE_VALUE);
   }
 
