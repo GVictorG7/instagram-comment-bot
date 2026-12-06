@@ -76,8 +76,18 @@ class InstagramFollowersBotTest extends InstagramTestBase {
   private void navigateToMyProfilePage() {
     randomWait(SHORT_WAIT_BASE_VALUE);
     System.out.println("Navigating to my profile link...");
-    open(properties.getProperty("instagram.my_profile"));
+    open(myProfileUrl());
     randomWait(SHORT_WAIT_BASE_VALUE);
+  }
+
+  private String myProfileUrl() {
+    String username = properties.getProperty("instagram.username", "").trim();
+    if (username.isEmpty() || username.contains("@")) {
+      throw new IllegalStateException(
+          "instagram.username must be your Instagram username (not your email)"
+              + " so the profile URL can be built from it");
+    }
+    return INSTAGRAM_URL + username + "/";
   }
 
   private Set<String> extractAccounts(

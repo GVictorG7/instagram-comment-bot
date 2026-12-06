@@ -20,6 +20,7 @@ import static com.codeborne.selenide.Selenide.open;
 import static com.codeborne.selenide.Selenide.sleep;
 
 class InstagramTestBase {
+  protected static final String INSTAGRAM_URL = "https://www.instagram.com/";
   private static final int MIN_EXTRA_WAIT = 500;
   private static final double EXTRA_WAIT_MEDIAN_RATIO = 0.25;
   private static final double EXTRA_WAIT_MAX_RATIO = 1.5;
@@ -45,7 +46,7 @@ class InstagramTestBase {
     if (properties.isEmpty()) {
       loadProperties();
     }
-    open("https://www.instagram.com/");
+    open(INSTAGRAM_URL);
     login();
   }
 
