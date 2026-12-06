@@ -1,6 +1,5 @@
 plugins {
     id 'java'
-    id 'io.qameta.allure' version '2.12.0'
 }
 
 group 'com.victor'
@@ -11,7 +10,6 @@ repositories {
 }
 
 ext {
-    allureVersion = '2.29.1'
     junitVersion = '5.11.4'
 }
 
@@ -30,11 +28,4 @@ dependencies {
 
 test {
     useJUnitPlatform()
-}
-allure {
-    version = "${allureVersion}"
-
-    useJUnit5 {
-        version = "${allureVersion}"
-    }
 }
