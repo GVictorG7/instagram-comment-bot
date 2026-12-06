@@ -20,8 +20,9 @@ import static com.codeborne.selenide.Selenide.open;
 import static com.codeborne.selenide.Selenide.sleep;
 
 class InstagramTestBase {
-  private static final int RANDOM_RANGE_LOWER_BOUND = 500;
-  private static final int RANDOM_RANGE_UPPER_BOUND = 2_000;
+  private static final int MIN_EXTRA_WAIT = 500;
+  private static final double EXTRA_WAIT_MEDIAN_RATIO = 0.25;
+  private static final double EXTRA_WAIT_MAX_RATIO = 1.5;
   private static final int LONG_WAIT_BASE_VALUE = 7_000;
   protected static final int SHORT_WAIT_BASE_VALUE = 4_000;
   protected static final int SCROLL_WAIT_VALUE = 6_000;
@@ -69,9 +70,31 @@ class InstagramTestBase {
     randomWait(LONG_WAIT_BASE_VALUE);
   }
 
+  /**
+   * Waits at least {@code baseValue + 500} ms, plus a human-like random extra: usually a bit,
+   * sometimes a lot. The extra follows a log-normal curve (median 25% of the base, capped at
+   * 150%), so waits are irregular instead of evenly spread across a fixed range.
+   */
   protected void randomWait(int baseValue) {
-    int sleepValue = random.nextInt(RANDOM_RANGE_LOWER_BOUND, RANDOM_RANGE_UPPER_BOUND);
-    sleep(sleepValue + baseValue);
+    sleep(baseValue + randomExtraWait(baseValue));
+  }
+
+  private long randomExtraWait(int baseValue) {
+    double extra = baseValue * EXTRA_WAIT_MEDIAN_RATIO * Math.exp(random.nextGaussian() * 0.6);
+    return MIN_EXTRA_WAIT + Math.round(Math.min(extra, baseValue * EXTRA_WAIT_MAX_RATIO));
+  }
+
+  /** Waits a uniformly random time between the two bounds, in milliseconds. */
+  protected void randomWaitBetween(int minMillis, int maxMillis) {
+    sleep(random.nextInt(minMillis, maxMillis + 1));
+  }
+
+  protected boolean randomChance(double probability) {
+    return random.nextDouble() < probability;
+  }
+
+  protected int randomIntBetween(int min, int max) {
+    return random.nextInt(min, max + 1);
   }
 
   protected Set<String> readAccountsFromFiles(Path filePath) {
