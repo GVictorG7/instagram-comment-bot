@@ -40,11 +40,11 @@ class InstagramTestBase {
   @BeforeEach
   void setUp() {
     Configuration.browserCapabilities = new EdgeOptions().addArguments("--remote-allow-origins=*");
-    open("https://www.instagram.com/");
   }
 
   protected void instagramSetUp() throws IOException {
     loadProperties();
+    open("https://www.instagram.com/");
     login();
   }
 
