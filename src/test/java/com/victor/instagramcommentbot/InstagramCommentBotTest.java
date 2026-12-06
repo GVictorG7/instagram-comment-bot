@@ -34,6 +34,7 @@ class InstagramCommentBotTest extends InstagramTestBase {
   private static final Path FRIENDS_FILE_PATH = Paths.get("src/test/resources/friends.txt");
   private static final Path BLACKLIST_FILE_PATH = Paths.get("src/test/resources/blacklist.txt");
   private static final Path ADDITIONS_FILE_PATH = Paths.get("src/test/resources/additions.txt");
+  private static final String POSTED_FILE_DIRECTORY = "src/test/resources";
   private final InstagramPostPage instagramPostPage = new InstagramPostPage();
 
   @Test
@@ -123,13 +124,8 @@ class InstagramCommentBotTest extends InstagramTestBase {
       }
     }
     System.out.println("Commenting finished!");
-    return numberOfPostedComments;
   }
 
-  private void postComment(String commentLine) {
-    while (!instagramPostPage.commentInput.getText().isEmpty()) {
-      retryPostExistingComment();
-    }
   private void takeBreak() {
     System.out.println(
         "Taking a break of "
@@ -141,12 +137,21 @@ class InstagramCommentBotTest extends InstagramTestBase {
     System.out.println("Break over after " + breakMillis / 1000 + "s");
   }
 
-    String commentToPost = TAG_CHARACTER + commentLine;
-    instagramPostPage.commentInput.sendKeys(commentToPost);
+  /** Posts the comment and returns only once the input is empty, i.e. Instagram accepted it. */
+  private void postComment(String account) {
+    if (randomChance(HESITATION_PROBABILITY)) {
+      randomWaitBetween(MIN_HESITATION_MILLIS, MAX_HESITATION_MILLIS);
+    }
+    typeLikeHuman(TAG_CHARACTER + account);
     System.out.println("Posting comment: " + instagramPostPage.commentInput.getText());
     randomWait(SHORT_WAIT_BASE_VALUE);
     instagramPostPage.postButton.click();
     randomWait(SHORT_WAIT_BASE_VALUE);
+
+    while (!instagramPostPage.commentInput.getText().isEmpty()) {
+      retryPostExistingComment();
+    }
+  }
 
   /** Types one character at a time with small irregular gaps, instead of pasting the text. */
   private void typeLikeHuman(String text) {
