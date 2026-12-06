@@ -47,6 +47,11 @@ class InstagramTestBase {
 
   protected void loadProperties() throws IOException {
     try (InputStream inputStream = getClass().getResourceAsStream("/application.properties")) {
+      if (inputStream == null) {
+        throw new IllegalStateException(
+            "src/test/resources/application.properties is missing: copy"
+                + " application.properties.example to application.properties and fill it in");
+      }
       properties.load(inputStream);
     }
   }
