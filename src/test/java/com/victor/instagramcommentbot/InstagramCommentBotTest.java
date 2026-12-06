@@ -49,7 +49,8 @@ class InstagramCommentBotTest extends InstagramTestBase {
 
     if (isDryRun()) {
       System.out.println(
-          "DRY RUN - nothing will be posted. Would tag (sorted here; real runs post in random order):");
+          "DRY RUN - nothing will be posted. Would tag"
+              + " (sorted here; real runs post in random order):");
       remaining.stream()
           .sorted()
           .forEach(account -> System.out.println("  " + TAG_CHARACTER + account));
