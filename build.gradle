@@ -24,4 +24,7 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    // ./gradlew test --tests InstagramCommentBotTest -PdryRun=true
+    systemProperty 'dryRun', project.findProperty('dryRun') ?: System.getProperty('dryRun', 'false')
+    testLogging.showStandardStreams = true
 }
