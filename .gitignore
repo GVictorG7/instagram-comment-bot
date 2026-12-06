@@ -3,7 +3,9 @@ src/test/resources/following.txt
 src/test/resources/friends.txt
 src/test/resources/blacklist.txt
 src/test/resources/additions.txt
-src/test/resources/comments.txt
+src/test/resources/posted-*.txt
+
+src/test/resources/application.properties
 
 .gradle
 build/
@@ -44,17 +46,7 @@ bin/
 
 ### Mac OS ###
 .DS_Store
-/.idea/
-/.idea/codeStyles/
-/.idea/modules/
-/.idea/sonarlint/
-/.idea/.gitignore
-/.idea/compiler.xml
-/.idea/google-java-format.xml
-/.idea/gradle.xml
-/.idea/jarRepositories.xml
-/.idea/misc.xml
-/.idea/modules.xml
-/.idea/uiDesigner.xml
-/.idea/vcs.xml
-/.idea/workspace.xml
+
+### Windows ###
+Thumbs.db
+desktop.ini
