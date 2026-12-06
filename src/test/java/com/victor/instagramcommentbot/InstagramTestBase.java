@@ -23,6 +23,7 @@ class InstagramTestBase {
   private static final int MIN_EXTRA_WAIT = 500;
   private static final double EXTRA_WAIT_MEDIAN_RATIO = 0.25;
   private static final double EXTRA_WAIT_MAX_RATIO = 1.5;
+  private static final double EXTRA_WAIT_SPREAD = 0.6;
   private static final int LONG_WAIT_BASE_VALUE = 7_000;
   protected static final int SHORT_WAIT_BASE_VALUE = 4_000;
   protected static final int SCROLL_WAIT_VALUE = 6_000;
@@ -80,13 +81,22 @@ class InstagramTestBase {
   }
 
   private long randomExtraWait(int baseValue) {
-    double extra = baseValue * EXTRA_WAIT_MEDIAN_RATIO * Math.exp(random.nextGaussian() * 0.6);
+    double extra =
+        baseValue
+            * EXTRA_WAIT_MEDIAN_RATIO
+            * Math.exp(random.nextGaussian() * EXTRA_WAIT_SPREAD);
     return MIN_EXTRA_WAIT + Math.round(Math.min(extra, baseValue * EXTRA_WAIT_MAX_RATIO));
   }
 
-  /** Waits a uniformly random time between the two bounds, in milliseconds. */
-  protected void randomWaitBetween(int minMillis, int maxMillis) {
-    sleep(random.nextInt(minMillis, maxMillis + 1));
+  /**
+   * Waits a uniformly random time between the two bounds (inclusive), in milliseconds.
+   *
+   * @return how long it waited, in milliseconds
+   */
+  protected int randomWaitBetween(int minMillis, int maxMillis) {
+    int waitMillis = randomIntBetween(minMillis, maxMillis);
+    sleep(waitMillis);
+    return waitMillis;
   }
 
   protected boolean randomChance(double probability) {

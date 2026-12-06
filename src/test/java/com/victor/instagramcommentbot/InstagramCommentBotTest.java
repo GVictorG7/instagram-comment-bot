@@ -13,9 +13,18 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class InstagramCommentBotTest extends InstagramTestBase {
-  private static final int VERY_LONG_WAIT_BASE_VALUE = 200_000;
-  private static final int EXPECTED_NUMBER_OF_POSTED_COMMENTS = 242;
+  private static final int MIN_RATE_LIMIT_WAIT_MILLIS = 200_000;
+  private static final int MAX_RATE_LIMIT_WAIT_MILLIS = 260_000;
   private static final String TAG_CHARACTER = "@";
+  private static final int MIN_KEYSTROKE_MILLIS = 70;
+  private static final int MAX_KEYSTROKE_MILLIS = 260;
+  private static final double HESITATION_PROBABILITY = 0.1;
+  private static final int MIN_HESITATION_MILLIS = 5_000;
+  private static final int MAX_HESITATION_MILLIS = 20_000;
+  private static final int MIN_COMMENTS_BETWEEN_BREAKS = 10;
+  private static final int MAX_COMMENTS_BETWEEN_BREAKS = 20;
+  private static final int MIN_BREAK_MILLIS = 60_000;
+  private static final int MAX_BREAK_MILLIS = 240_000;
   private static final Path FRIENDS_FILE_PATH = Paths.get("src/test/resources/friends.txt");
   private static final Path BLACKLIST_FILE_PATH = Paths.get("src/test/resources/blacklist.txt");
   private static final Path ADDITIONS_FILE_PATH = Paths.get("src/test/resources/additions.txt");
@@ -89,10 +98,18 @@ class InstagramCommentBotTest extends InstagramTestBase {
 
   private int fillComments(Set<String> comments) {
     int numberOfPostedComments = 0;
+    int nextBreakAt = randomIntBetween(MIN_COMMENTS_BETWEEN_BREAKS, MAX_COMMENTS_BETWEEN_BREAKS);
     System.out.println("Starting posting comments...");
     for (String comment : comments) {
       postComment(comment);
       numberOfPostedComments++;
+
+      boolean moreToPost = numberOfPostedComments < accounts.size();
+      if (moreToPost && numberOfPostedComments == nextBreakAt) {
+        takeBreak();
+        nextBreakAt +=
+            randomIntBetween(MIN_COMMENTS_BETWEEN_BREAKS, MAX_COMMENTS_BETWEEN_BREAKS);
+      }
     }
     System.out.println("Commenting finished!");
     return numberOfPostedComments;
@@ -102,6 +119,16 @@ class InstagramCommentBotTest extends InstagramTestBase {
     while (!instagramPostPage.commentInput.getText().isEmpty()) {
       retryPostExistingComment();
     }
+  private void takeBreak() {
+    System.out.println(
+        "Taking a break of "
+            + MIN_BREAK_MILLIS / 1000
+            + "-"
+            + MAX_BREAK_MILLIS / 1000
+            + "s...");
+    int breakMillis = randomWaitBetween(MIN_BREAK_MILLIS, MAX_BREAK_MILLIS);
+    System.out.println("Break over after " + breakMillis / 1000 + "s");
+  }
 
     String commentToPost = TAG_CHARACTER + commentLine;
     instagramPostPage.commentInput.sendKeys(commentToPost);
@@ -109,14 +136,23 @@ class InstagramCommentBotTest extends InstagramTestBase {
     randomWait(SHORT_WAIT_BASE_VALUE);
     instagramPostPage.postButton.click();
     randomWait(SHORT_WAIT_BASE_VALUE);
+
+  /** Types one character at a time with small irregular gaps, instead of pasting the text. */
+  private void typeLikeHuman(String text) {
+    for (char character : text.toCharArray()) {
+      instagramPostPage.commentInput.sendKeys(String.valueOf(character));
+      randomWaitBetween(MIN_KEYSTROKE_MILLIS, MAX_KEYSTROKE_MILLIS);
+    }
   }
 
   private void retryPostExistingComment() {
     System.out.println(
-        "commentInput is not empty, maybe there is comment timeout. Waiting for "
-            + VERY_LONG_WAIT_BASE_VALUE
-            + "ms");
-    randomWait(VERY_LONG_WAIT_BASE_VALUE);
+        "commentInput is not empty, maybe there is comment timeout. Waiting "
+            + MIN_RATE_LIMIT_WAIT_MILLIS / 1000
+            + "-"
+            + MAX_RATE_LIMIT_WAIT_MILLIS / 1000
+            + "s...");
+    randomWaitBetween(MIN_RATE_LIMIT_WAIT_MILLIS, MAX_RATE_LIMIT_WAIT_MILLIS);
     instagramPostPage.postButton.click();
     randomWait(SHORT_WAIT_BASE_VALUE);
   }
