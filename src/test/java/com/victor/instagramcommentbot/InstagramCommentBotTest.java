@@ -165,6 +165,10 @@ class InstagramCommentBotTest extends InstagramTestBase {
             + MAX_RATE_LIMIT_WAIT_MILLIS / 1000
             + "s...");
     randomWaitBetween(MIN_RATE_LIMIT_WAIT_MILLIS, MAX_RATE_LIMIT_WAIT_MILLIS);
+    // a slow post can clear the box during the wait, and Instagram hides Post on an empty box
+    if (instagramPostPage.commentInput.getValue().isEmpty()) {
+      return;
+    }
     instagramPostPage.postButton.click();
     randomWait(SHORT_WAIT_BASE_VALUE);
   }
