@@ -6,5 +6,5 @@ import com.codeborne.selenide.SelenideElement;
 
 public class InstagramPostPage {
   public final SelenideElement commentInput = $x("//textarea[@placeholder='Add a comment…']");
-  public final SelenideElement postButton = $x("//div[contains(text(), 'Post')]");
+  public final SelenideElement postButton = $x("//div[@role='button' and normalize-space(.)='Post']");
 }
