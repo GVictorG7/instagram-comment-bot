@@ -34,7 +34,7 @@ class InstagramTestBase {
 
   @BeforeAll
   static void setUpAll() {
-    Configuration.browserSize = "1280x800";
+    Configuration.browserSize = "1920x1080";
   }
 
   @BeforeEach
