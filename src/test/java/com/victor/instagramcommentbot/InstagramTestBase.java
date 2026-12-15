@@ -9,6 +9,7 @@ import org.openqa.selenium.edge.EdgeOptions;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -27,7 +28,6 @@ class InstagramTestBase {
   private static final double EXTRA_WAIT_SPREAD = 0.6;
   private static final int LONG_WAIT_BASE_VALUE = 7_000;
   protected static final int SHORT_WAIT_BASE_VALUE = 4_000;
-  protected static final int SCROLL_WAIT_VALUE = 6_000;
   private final InstagramLoginPage instagramLoginPage = new InstagramLoginPage();
   private final Random random = new Random();
   protected final Properties properties = new Properties();
@@ -110,16 +110,23 @@ class InstagramTestBase {
     return random.nextInt(min, max + 1);
   }
 
+  /** A missing file counts as empty; any other read error stops the run. */
   protected Set<String> readAccountsFromFiles(Path filePath) {
     Set<String> accounts = new HashSet<>();
+    if (!Files.exists(filePath)) {
+      return accounts;
+    }
     try (BufferedReader reader = Files.newBufferedReader(filePath)) {
       String line;
       while ((line = reader.readLine()) != null) {
-        accounts.add(line);
+        // handwritten files may have blank lines, stray spaces or a leading @
+        String account = line.strip().replaceFirst("^@", "");
+        if (!account.isEmpty()) {
+          accounts.add(account);
+        }
       }
     } catch (IOException ex) {
-      System.err.println(
-              "IOException occurred while reading accounts from file: " + ex.getMessage());
+      throw new UncheckedIOException("Could not read accounts from " + filePath, ex);
     }
     return accounts;
   }
