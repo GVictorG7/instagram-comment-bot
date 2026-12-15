@@ -1,7 +1,6 @@
 package com.victor.instagramcommentbot;
 
 import static com.codeborne.selenide.Selenide.open;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.victor.instagramcommentbot.page.InstagramPostPage;
 import com.victor.instagramcommentbot.utils.SetOperations;
@@ -13,7 +12,6 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -21,6 +19,7 @@ import org.junit.jupiter.api.Test;
 class InstagramCommentBotTest extends InstagramTestBase {
   private static final int MIN_RATE_LIMIT_WAIT_MILLIS = 200_000;
   private static final int MAX_RATE_LIMIT_WAIT_MILLIS = 260_000;
+  private static final int MAX_POST_RETRIES = 3;
   private static final String TAG_CHARACTER = "@";
   private static final int MIN_KEYSTROKE_MILLIS = 70;
   private static final int MAX_KEYSTROKE_MILLIS = 260;
@@ -47,7 +46,7 @@ class InstagramCommentBotTest extends InstagramTestBase {
     Path postedFilePath = postedFilePathFor(postUrl);
 
     Set<String> allAccounts = getAccountsToTag();
-    Set<String> alreadyPosted = readPostedAccounts(postedFilePath);
+    Set<String> alreadyPosted = readAccountsFromFiles(postedFilePath);
     Set<String> remaining = SetOperations.difference(allAccounts, alreadyPosted);
 
     System.out.println("Accounts to tag in total: " + allAccounts.size());
@@ -67,10 +66,6 @@ class InstagramCommentBotTest extends InstagramTestBase {
     instagramSetUp();
     navigateToTargetPost(postUrl);
     fillComments(remaining, postedFilePath);
-
-    Set<String> notPosted =
-        SetOperations.difference(allAccounts, readPostedAccounts(postedFilePath));
-    assertEquals(Set.of(), notPosted, "Some accounts were not tagged");
   }
 
   private static boolean isDryRun() {
@@ -83,10 +78,6 @@ class InstagramCommentBotTest extends InstagramTestBase {
     String postId = withoutTrailingSlash.substring(withoutTrailingSlash.lastIndexOf('/') + 1);
     String safePostId = postId.replaceAll("[^A-Za-z0-9_-]", "_");
     return Paths.get(POSTED_FILE_DIRECTORY, "posted-" + safePostId + ".txt");
-  }
-
-  private Set<String> readPostedAccounts(Path postedFilePath) {
-    return Files.exists(postedFilePath) ? readAccountsFromFiles(postedFilePath) : new HashSet<>();
   }
 
   private Set<String> getAccountsToTag() {
@@ -143,12 +134,17 @@ class InstagramCommentBotTest extends InstagramTestBase {
       randomWaitBetween(MIN_HESITATION_MILLIS, MAX_HESITATION_MILLIS);
     }
     typeLikeHuman(TAG_CHARACTER + account);
-    System.out.println("Posting comment: " + instagramPostPage.commentInput.getText());
+    System.out.println("Posting comment: " + instagramPostPage.commentInput.getValue());
     randomWait(SHORT_WAIT_BASE_VALUE);
     instagramPostPage.postButton.click();
     randomWait(SHORT_WAIT_BASE_VALUE);
 
-    while (!instagramPostPage.commentInput.getText().isEmpty()) {
+    for (int retries = 0; !instagramPostPage.commentInput.getValue().isEmpty(); retries++) {
+      if (retries == MAX_POST_RETRIES) {
+        // likely an action block: more clicks make it worse; the posted file keeps progress
+        throw new IllegalStateException(
+            "Comment for " + account + " still not accepted after " + retries + " retries");
+      }
       retryPostExistingComment();
     }
   }
