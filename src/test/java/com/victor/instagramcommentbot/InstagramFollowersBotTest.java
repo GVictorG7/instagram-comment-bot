@@ -1,18 +1,18 @@
 package com.victor.instagramcommentbot;
 
-import static com.codeborne.selenide.Selenide.executeJavaScript;
-import static com.codeborne.selenide.Selenide.open;
+import static com.codeborne.selenide.Selenide.Wait;
+import static com.codeborne.selenide.Selenide.executeAsyncJavaScript;
 
-import com.codeborne.selenide.ElementsCollection;
-import com.codeborne.selenide.SelenideElement;
-import com.victor.instagramcommentbot.page.InstagramMyProfilePage;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.time.Duration;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.victor.instagramcommentbot.utils.SetOperations;
@@ -22,7 +22,9 @@ class InstagramFollowersBotTest extends InstagramTestBase {
   private static final Path FOLLOWERS_FILE_PATH = Paths.get("src/test/resources/followers.txt");
   private static final Path FOLLOWING_FILE_PATH = Paths.get("src/test/resources/following.txt");
   private static final Path FRIENDS_FILE_PATH = Paths.get("src/test/resources/friends.txt");
-  private final InstagramMyProfilePage instagramMyProfilePage = new InstagramMyProfilePage();
+  private static final int API_PAGE_WAIT_VALUE = 2_000;
+  // shortcut: Instagram's public web app id, undocumented; update it if the API starts refusing requests
+  private static final String INSTAGRAM_APP_ID = "936619743392459";
 
   @Test
   void instagramFollowersBotTest() throws IOException {
@@ -31,20 +33,26 @@ class InstagramFollowersBotTest extends InstagramTestBase {
 
     instagramSetUp();
 
+    // Instagram sets this cookie to your account id once the login has really gone through
+    String userId =
+        Wait()
+            .withTimeout(Duration.ofSeconds(60))
+            .withMessage("not logged in: Instagram never set the ds_user_id cookie")
+            .until(driver -> driver.manage().getCookieNamed("ds_user_id"))
+            .getValue();
+
     System.out.println("Starting collecting Followers...");
-    Set<String> followers =
-        extractAccounts(
-            instagramMyProfilePage.followersSectionButton,
-            instagramMyProfilePage.followersSectionPanel,
-            instagramMyProfilePage.followerElementList);
+    Set<String> followers = fetchAccounts(userId, "followers");
     System.out.println("Followers collected: " + followers.size());
     System.out.println("Starting collecting Following...");
-    Set<String> following =
-        extractAccounts(
-            instagramMyProfilePage.followingSectionButton,
-            instagramMyProfilePage.followingSectionPanel,
-            instagramMyProfilePage.followingElementList);
+    Set<String> following = fetchAccounts(userId, "following");
     System.out.println("Followings collected: " + following.size());
+
+    // an empty reply would wipe the saved lists that the next run compares against
+    if ((followers.isEmpty() && !oldFollowers.isEmpty())
+        || (following.isEmpty() && !oldFollowing.isEmpty())) {
+      throw new IllegalStateException("Instagram returned an empty list; keeping the saved files");
+    }
 
     writeAccountsToFile(followers, FOLLOWERS_FILE_PATH);
     writeAccountsToFile(following, FOLLOWING_FILE_PATH);
@@ -73,62 +81,45 @@ class InstagramFollowersBotTest extends InstagramTestBase {
     writeAccountsToFile(friends, FRIENDS_FILE_PATH);
   }
 
-  private void navigateToMyProfilePage() {
-    randomWait(SHORT_WAIT_BASE_VALUE);
-    System.out.println("Navigating to my profile link...");
-    open(myProfileUrl());
-    randomWait(SHORT_WAIT_BASE_VALUE);
-  }
-
-  private String myProfileUrl() {
-    String username = properties.getProperty("instagram.username", "").trim();
-    if (username.isEmpty() || username.contains("@")) {
-      throw new IllegalStateException(
-          "instagram.username must be your Instagram username (not your email)"
-              + " so the profile URL can be built from it");
-    }
-    return INSTAGRAM_URL + username + "/";
-  }
-
-  private Set<String> extractAccounts(
-      SelenideElement button, SelenideElement panel, ElementsCollection panelElements) {
-    navigateToMyProfilePage();
-    button.click();
-    randomWait(SHORT_WAIT_BASE_VALUE);
-
-    scrollUntilFetchComplete(panel, panelElements);
-
-    String accountElements = panel.getText();
-    String[] accountElementsList = accountElements.split("\n");
-
-    return eliminateExtraElements(accountElementsList);
-  }
-
-  private void scrollUntilFetchComplete(SelenideElement panel, ElementsCollection panelElements) {
-    int itemCountBeforeScroll, itemCountAfterScroll;
-
+  /** Pages through Instagram's followers/following API, the same one the profile dialog uses. */
+  private Set<String> fetchAccounts(String userId, String listType) {
+    Set<String> accounts = new HashSet<>();
+    String maxId = "";
     do {
-      itemCountBeforeScroll = panelElements.size();
-      executeJavaScript("arguments[0].scrollTop = arguments[0].scrollHeight", panel);
-      randomWait(SCROLL_WAIT_VALUE);
-      itemCountAfterScroll = panelElements.size();
-    } while (itemCountAfterScroll > itemCountBeforeScroll);
-
-    executeJavaScript("arguments[0].scrollTop = arguments[0].scrollHeight", panel);
-    randomWait(SCROLL_WAIT_VALUE);
+      if (!maxId.isEmpty()) {
+        randomWait(API_PAGE_WAIT_VALUE);
+      }
+      Map<?, ?> page =
+          fetchJson(
+              "/api/v1/friendships/" + userId + "/" + listType + "/?count=50"
+                  + (maxId.isEmpty() ? "" : "&max_id=" + maxId));
+      for (Object user : (List<?>) page.get("users")) {
+        accounts.add(String.valueOf(((Map<?, ?>) user).get("username")));
+      }
+      Object next = page.get("next_max_id");
+      maxId = next == null ? "" : String.valueOf(next);
+    } while (!maxId.isEmpty());
+    return accounts;
   }
 
-  private Set<String> eliminateExtraElements(String[] accountElements) {
-    Set<String> filteredElements = new HashSet<>();
-
-    filteredElements.add(accountElements[0]);
-    for (int i = 1; i < accountElements.length; i++) {
-      if (accountElements[i - 1].equals("Remove") || accountElements[i - 1].equals("Following")) {
-        filteredElements.add(accountElements[i]);
-      }
+  /** GETs an Instagram API path from inside the logged-in browser, so its session cookies apply. */
+  private Map<?, ?> fetchJson(String path) {
+    Object json =
+        executeAsyncJavaScript(
+            """
+            const [path, appId, done] = arguments;
+            fetch(path, {headers: {'X-IG-App-ID': appId}})
+              .then(r => r.ok ? r.json()
+                : r.text().then(t => ({error: r.status + ' ' + t.slice(0, 300)})))
+              .then(done, e => done({error: String(e)}));
+            """,
+            path,
+            INSTAGRAM_APP_ID);
+    if (!(json instanceof Map<?, ?> map) || map.containsKey("error")) {
+      // fail before writeAccountsToFile overwrites the saved lists with partial data
+      throw new IllegalStateException("Instagram API call " + path + " failed: " + json);
     }
-
-    return filteredElements;
+    return map;
   }
 
   private void writeAccountsToFile(Set<String> accounts, Path filePath) {
