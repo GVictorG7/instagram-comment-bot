@@ -50,7 +50,10 @@ class InstagramCommentBotTest extends InstagramTestBase {
     Set<String> remaining = SetOperations.difference(allAccounts, alreadyPosted);
 
     System.out.println("Accounts to tag in total: " + allAccounts.size());
-    System.out.println("Already posted (from " + postedFilePath + "): " + alreadyPosted.size());
+    // count only posted accounts still on the list: blacklisted or unfollowed ones no longer matter
+    System.out.println(
+        "Already posted (from " + postedFilePath + "): "
+            + (allAccounts.size() - remaining.size()));
     System.out.println("Remaining for this run: " + remaining.size());
 
     if (isDryRun()) {
@@ -65,7 +68,7 @@ class InstagramCommentBotTest extends InstagramTestBase {
 
     instagramSetUp();
     navigateToTargetPost(postUrl);
-    fillComments(remaining, postedFilePath);
+    fillComments(remaining, postedFilePath, allAccounts.size());
   }
 
   private static boolean isDryRun() {
@@ -95,9 +98,10 @@ class InstagramCommentBotTest extends InstagramTestBase {
     randomWait(SHORT_WAIT_BASE_VALUE);
   }
 
-  private void fillComments(Set<String> accountsToPost, Path postedFilePath) {
+  private void fillComments(Set<String> accountsToPost, Path postedFilePath, int totalAccounts) {
     List<String> accounts = new ArrayList<>(accountsToPost);
     Collections.shuffle(accounts);
+    int postedBeforeThisRun = totalAccounts - accounts.size();
     int numberOfPostedComments = 0;
     int nextBreakAt = randomIntBetween(MIN_COMMENTS_BETWEEN_BREAKS, MAX_COMMENTS_BETWEEN_BREAKS);
     System.out.println("Starting posting comments...");
@@ -105,7 +109,8 @@ class InstagramCommentBotTest extends InstagramTestBase {
       postComment(account);
       markAsPosted(account, postedFilePath);
       numberOfPostedComments++;
-      System.out.println("Posted " + numberOfPostedComments + "/" + accounts.size());
+      System.out.println(
+          "Posted " + (postedBeforeThisRun + numberOfPostedComments) + "/" + totalAccounts);
 
       boolean moreToPost = numberOfPostedComments < accounts.size();
       if (moreToPost && numberOfPostedComments == nextBreakAt) {
